@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Phone Hub</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.min.js"></script>
+    
+    <link rel="stylesheet" type="text/css" href="/css/style.css">
+</head>
+
+<body class="bg-light-subtle no-select">
+    <header th:include="layout/header :: header"></header>
+    
+    <section class="container-fluid my-5" style="min-height: 54vh;">
+	    <div class="container" style="max-width: 1200px; padding: 50px; padding-top: 70px;">
+	        <div th:if="${not #lists.isEmpty(orders)}">
+	            <div th:each="order : ${orders}" class="card p-4 mb-4 rounded-3">
+	            
+	                <div class="row g-2 mb-4">
+	                    <div class="col-md-12">
+						    <p class="mb-1 fw-bold pb-2">Trạng thái: 
+							    <span th:text="${order.orderDetails[0].status}" 
+								      th:classappend="${
+								          order.orderDetails[0].status == 'Đang xử lý' ? 'text-warning' :
+								          (order.orderDetails[0].status == 'Đang giao hàng' ? 'text-primary' :
+								          (order.orderDetails[0].status == 'Giao hàng thành công' ? 'text-success' : ''))
+								      }">
+								</span>
+							</p>
+							
+							<div class="d-flex justify-content-between flex-wrap">
+							    <p class="mb-1 me-3"><i class="bi bi-calendar"></i> Ngày đặt: 
+							        <span th:text="${#dates.format(order.date, 'dd/MM/yyyy')}" class="text-muted"></span>
+							    </p>
+							    
+							    <p class="mb-1"><i class="bi bi-telephone"></i> Họ và Tên: 
+							        <span th:text="${order.fullname}" class="text-muted"></span>
+							    </p>
+							    
+							    <p class="mb-1 me-3"><i class="bi bi-geo-alt"></i> Địa chỉ: 
+							        <span th:text="${order.address}" class="text-muted"></span>
+							    </p>
+							    
+							    <p class="mb-1"><i class="bi bi-telephone"></i> Số điện thoại: 
+							        <span th:text="${order.phone}" class="text-muted"></span>
+							    </p>
+							    
+							    <p class="mb-1"><i class="bi bi-telephone"></i> Thanh Toán: 
+							        <span th:text="${order.method}" class="text-muted"></span>
+							    </p>
+							</div>
+						</div>
+	                </div>
+
+	                <div class="table-responsive">
+	                    <table class="table align-middle">
+	                        <thead>
+	                            <tr class="text-center">
+	                                <th style="width: 100px;">Hình ảnh</th>
+	                                <th>Sản phẩm</th>
+	                                <th>Số lượng</th>
+	                                <th>Giá</th>
+	                            </tr>
+	                        </thead>
+	                        
+	                        <tbody>
+	                            <tr th:each="orderDetail : ${order.orderDetails}">
+	                                <td class="text-center">
+	                                    <img th:src="@{|/upload/product/${orderDetail.photo}|}" class="img-fluid rounded" width="80" height="80">
+	                                </td>
+	                                
+	                                <td class="text-center">
+	                                    <p class="mb-1 fw-bold" th:text="${orderDetail.name}"></p>
+	                                </td>
+	                                
+	                                <td class="text-center">
+	                                    <span th:text="${orderDetail.quantity}" class="text-muted"></span>
+	                                </td>
+	                                
+	                                <td class="fw-bold text-center">
+	                                    <span th:text="${#numbers.formatDecimal(orderDetail.total, 1, 'COMMA', 0, 'POINT')}"></span> VNĐ
+	                                </td>
+	                            </tr>
+	                        </tbody>
+	                    </table>
+	                </div>
+
+					<div class="d-flex justify-content-between align-items-center mt-3">
+						<h5 class="fw-bold" style="font-size: 16px;">Tổng cộng:
+							<span class="text-danger">
+            <span th:text="${#numbers.formatDecimal(totalPerOrder[order.id], 1, 'COMMA', 0, 'POINT')}"></span> VNĐ
+        </span>
+						</h5>
+
+						<!-- FORM HỦY ĐƠN CÓ XÁC NHẬN -->
+						<form th:if="${order.orderDetails[0].status != 'Đang giao hàng' and order.orderDetails[0].status != 'Giao hàng thành công'}"
+							  th:action="@{/gearvn/order-detail/delete/{id}(id=${order.id})}"
+							  method="post"
+							  onsubmit="return confirm('Bạn có chắc chắn muốn hủy đơn này không?');">
+							<button type="submit" class="btn btn-outline-danger">
+								Hủy Đơn
+							</button>
+						</form>
+					</div>
+
+				</div>
+	        </div>
+	    </div>
+	</section>
+
+    <footer th:include="layout/footer :: footer"></footer>
+	<script>
+		// Cập nhật số lượng giỏ hàng trên badge
+		function updateCartCountDisplay(quantity) {
+			const cartCountElement = document.getElementById('cartCount');
+			if (cartCountElement) {
+				cartCountElement.textContent = quantity;
+			}
+		}
+
+		// // Hiển thị toast khi thêm thành công
+		// function showCartToast() {
+		// 	const toastElement = document.getElementById('cartToast');
+		// 	if (toastElement) {
+		// 		const toast = new bootstrap.Toast(toastElement);
+		// 		toast.show();
+		// 	}
+		// }
+
+		document.addEventListener("DOMContentLoaded", function () {
+			// Lấy số lượng giỏ hàng khi tải trang
+			fetch("/gearvn/cart/count", {
+				method: "GET",
+				headers: {
+					"X-Requested-With": "XMLHttpRequest"
+				}
+			})
+					.then(response => response.json())
+					.then(data => {
+						if (data && data.totalQuantity != null) {
+							updateCartCountDisplay(data.totalQuantity);  // Cập nhật số lượng giỏ hàng khi tải trang
+						}
+					})
+					.catch(error => {
+						console.error("Lỗi khi lấy số lượng giỏ hàng:", error);
+					});
+
+			// Gắn sự kiện cho tất cả form có class "addToCartForm"
+			document.querySelectorAll('.addToCartForm').forEach(function (form) {
+				const submitButton = form.querySelector('button[type="submit"]');
+				if (submitButton && !submitButton.disabled) {
+					form.addEventListener('submit', function (e) {
+						e.preventDefault();
+
+						fetch(form.action, {
+							method: 'POST',
+							headers: {
+								'X-Requested-With': 'XMLHttpRequest'
+							},
+							body: new FormData(form)
+						})
+								.then(response => {
+									if (!response.ok) throw new Error('Có lỗi khi thêm vào giỏ hàng');
+									return response.json();
+								})
+								.then(data => {
+									if (data && data.totalQuantity != null) {
+										updateCartCountDisplay(data.totalQuantity);
+										showCartToast();
+									}
+								})
+								.catch(error => {
+									console.error('Lỗi:', error);
+									alert('Không thể thêm vào giỏ hàng.');
+								});
+					});
+				}
+			});
+		});
+	</script>
+</body>
+
+</html>

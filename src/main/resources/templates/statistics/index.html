@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+	<meta charset="UTF-8">
+	<title>Thống kê - Gearvn Admin</title>
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+	<script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js"></script>
+	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.min.js"></script>
+	<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+	<link rel="stylesheet" type="text/css" href="/css/style.css">
+</head>
+
+<body class="bg-light-subtle no-select">
+<header th:include="layout/header :: header"></header>
+
+<section class="container py-4">
+	<h2 class="text-center mb-4 fw-bold text-primary">Thống Kê Doanh Thu</h2>
+
+	<!-- Form tìm kiếm doanh thu theo ngày -->
+	<form class="mb-4 p-3 bg-white border rounded shadow-sm d-flex align-items-center gap-3"
+		  method="get" th:action="@{/gearvn/admin/statistics/day}" style="max-width: 500px;">
+		<label for="date" class="fw-bold mb-0">Chọn ngày:</label>
+		<input type="date" id="date" name="date" class="form-control" required
+			   th:value="${selectedDate}" onfocus="setDefaultDateIfEmpty(this)">
+		<button type="submit" class="btn btn-primary btn-sm">Tìm kiếm</button>
+	</form>
+
+	<!-- Hiển thị doanh thu nếu có -->
+	<div th:if="${dailyRevenue != null}">
+		<div th:if="${#lists.isEmpty(dailyRevenue)}">
+			<div class="alert alert-warning fw-bold text-center">
+				Không có doanh thu trong ngày đã chọn.
+			</div>
+		</div>
+
+		<div th:if="${!#lists.isEmpty(dailyRevenue)}">
+			<div class="row g-4 mb-4">
+				<!-- Doanh thu ngày -->
+				<div class="col-md-4" th:each="rev : ${dailyRevenue}">
+					<div class="card border-info shadow-sm">
+						<div class="card-body text-center">
+							<h5 class="fw-bold text-info"
+								th:text="'Doanh thu ngày ' + ${#dates.format(rev[0], 'dd/MM/yyyy')}"></h5>
+							<p class="fs-4 fw-bold text-info"
+							   th:text="${#numbers.formatDecimal(rev[1], 1, 'COMMA', 0, 'POINT')} + ' VNĐ'"></p>
+						</div>
+					</div>
+				</div>
+
+				<!-- Doanh thu tháng -->
+				<div class="col-md-4">
+					<div class="card border-primary shadow-sm">
+						<div class="card-body text-center">
+							<h5 class="fw-bold text-primary"
+								th:text="'Doanh thu tháng ' + ${#strings.arraySplit(selectedDate, '-')[1]} + '/' + ${#strings.arraySplit(selectedDate, '-')[0]}"></h5>
+							<p class="fs-4 fw-bold text-primary"
+							   th:text="${#numbers.formatDecimal(revenueMonthFromDay, 1, 'COMMA', 0, 'POINT')} + ' VNĐ'"></p>
+						</div>
+					</div>
+				</div>
+
+				<!-- Doanh thu năm -->
+				<div class="col-md-4">
+					<div class="card border-danger shadow-sm">
+						<div class="card-body text-center">
+							<h5 class="fw-bold text-danger"
+								th:text="'Doanh thu năm ' + ${#strings.arraySplit(selectedDate, '-')[0]}"></h5>
+							<p class="fs-4 fw-bold text-danger"
+							   th:text="${#numbers.formatDecimal(revenueYearFromDay, 1, 'COMMA', 0, 'POINT')} + ' VNĐ'"></p>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<!-- Top sản phẩm bán chạy -->
+	<h2 class="text-center mb-4 fw-bold text-primary">Top 5 Sản Phẩm Bán Chạy</h2>
+
+	<div class="table-responsive mb-4">
+		<table class="table table-striped table-bordered shadow-sm">
+			<thead class="table-dark text-center">
+			<tr>
+				<th>#</th>
+				<th>Tên sản phẩm</th>
+				<th>Tổng số lượng bán</th>
+				<th>Tổng doanh thu (VNĐ)</th>
+			</tr>
+			</thead>
+			<tbody>
+			<tr th:each="prod, stat : ${topProducts}">
+				<td th:text="${stat.index + 1}"></td>
+				<td th:text="${prod[0]}"></td>
+				<td th:text="${prod[1]}"></td>
+				<td th:text="${#numbers.formatDecimal(prod[2], 1, 'COMMA', 0, 'POINT')} + ' VNĐ'"></td>
+			</tr>
+			</tbody>
+		</table>
+	</div>
+</section>
+
+<!-- Script tự động cập nhật ngày hiện tại -->
+<script>
+	function setDefaultDateIfEmpty(input) {
+		if (!input.value) {
+			const today = new Date();
+			const yyyy = today.getFullYear();
+			const mm = String(today.getMonth() + 1).padStart(2, '0');
+			const dd = String(today.getDate()).padStart(2, '0');
+			input.value = `${yyyy}-${mm}-${dd}`;
+		}
+	}
+</script>
+
+</body>
+</html>
